@@ -21,6 +21,7 @@
 #include "dht20.h"
 #include "lcd.h"
 #include "fsm_tuning.h"
+#include "uart_log.h"
 /* USER CODE END Includes */
 
 /* Private variables ---------------------------------------------------------*/
@@ -59,6 +60,14 @@ void task_heartbeat_led(void) {
         cnt = 0;
         HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);
     }
+}
+
+/* One-shot task: chay DUNG 1 LAN o 3000 ms sau khi scheduler bat dau (Period = 0).
+ * SCH_Dispatch_Tasks() se tu giai phong slot sau khi chay xong, khong chen lai vao hang doi. */
+volatile uint8_t one_shot_done = 0;
+void task_one_shot(void) {
+    one_shot_done = 1;
+    uart_logf("[one-shot] chay 1 lan luc ~3000 ms\r\n");
 }
 
 /* Task 3 s: neu LCD chua san sang (khoi dong that bai / mat ket noi) thi tim lai va khoi tao lai */
@@ -134,6 +143,7 @@ int main(void)
   SCH_Add_Task(task_heartbeat_led, 0,   100);
   SCH_Add_Task(task_lcd_recover,   1000, 3000);
   SCH_Add_Task(dht20_start,        100, 2000);
+  SCH_Add_Task(task_one_shot,      3000, 0);     /* one-shot: Delay 3000 ms, Period 0 */
 
   HAL_TIM_Base_Start_IT(&htim2);
   /* USER CODE END 2 */
